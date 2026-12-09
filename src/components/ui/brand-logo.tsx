@@ -5,21 +5,21 @@ interface BrandLogoProps {
 }
 
 const iconSizes = {
-  sm: 'h-8 w-auto',
-  md: 'h-9 w-auto',
-  lg: 'h-16 w-auto',
+  sm: 'h-10 w-auto',
+  md: 'h-12 w-auto',
+  lg: 'h-20 w-auto',
 }
 
 const textSizes = {
-  sm: 'h-5 w-auto',
-  md: 'h-6 w-auto',
-  lg: 'h-8 w-auto',
+  sm: 'h-7 w-auto',
+  md: 'h-9 w-auto',
+  lg: 'h-11 w-auto',
 }
 
 export function BrandLogo({ size = 'md', stacked = false, className = '' }: BrandLogoProps) {
   return (
     <span
-      className={`inline-flex items-center ${stacked ? 'flex-col gap-2' : 'gap-2.5'} ${className}`}
+      className={`inline-flex items-center ${stacked ? 'flex-col gap-2' : 'gap-2'} ${className}`}
     >
       <img
         src="/logo-icon.png"

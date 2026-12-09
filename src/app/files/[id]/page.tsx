@@ -31,9 +31,9 @@ export default async function FileDetailPage({
   const currentVersion = file.versions?.[0]
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen flex flex-col bg-background">
       <Header />
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <main className="flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center gap-3 mb-8">
           <a href="/files" className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors">
             <ChevronLeft className="w-4 h-4" /> Quay lại
@@ -46,7 +46,7 @@ export default async function FileDetailPage({
           <div className="lg:col-span-2">
             <div className="rounded-xl border border-border bg-card p-6 shadow-sm">
               <div className="flex items-center justify-between mb-6">
-                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-secondary text-primary-foreground">
+                <span className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary">
                   {ext}
                 </span>
                 <span className="text-xs text-muted-foreground">
@@ -197,16 +197,22 @@ function formatSize(bytes: number): string {
 
 function Header() {
   return (
-    <header className="sticky top-0 z-50 bg-background/80 backdrop-blur border-b border-border">
+    <header className="sticky top-0 z-50 bg-background/90 backdrop-blur border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
+        <div className="flex items-center justify-between h-20">
           <a href="/files" className="flex items-center">
             <BrandLogo size="md" />
           </a>
-          <nav className="hidden md:flex items-center gap-6">
-            <a href="/" className="text-sm font-medium text-foreground hover:text-primary">Trang chủ</a>
-            <a href="/files" className="text-sm font-medium text-primary">Tài liệu</a>
-            <a href="/admin/login" className="bg-primary text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">Đăng nhập Admin</a>
+          <nav className="flex items-center gap-4 sm:gap-6">
+            <a href="/files" className="hidden sm:inline-block text-sm font-medium text-primary">
+              Tài liệu
+            </a>
+            <a
+              href="/admin/login"
+              className="bg-primary text-white text-sm font-medium px-4 py-2.5 rounded-lg hover:bg-blue-600 transition-colors"
+            >
+              Đăng nhập Admin
+            </a>
           </nav>
         </div>
       </div>
