@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { BrandLogo } from '@/components/ui/brand-logo'
 import { LogIn, Mail, Lock, AlertTriangle } from 'lucide-react'
 
 export default function LoginPage() {
@@ -51,10 +52,9 @@ export default function LoginPage() {
     <div className="min-h-screen flex items-center justify-center bg-muted">
       <div className="w-full max-w-md space-y-8 p-8">
         <div className="text-center">
-          <div className="w-12 h-12 bg-primary rounded-xl flex items-center justify-center text-white font-bold mx-auto mb-4">
-            FH
+          <div className="flex justify-center mb-3">
+            <BrandLogo size="lg" stacked />
           </div>
-          <h2 className="text-2xl font-bold text-foreground">FILE HUB</h2>
           <p className="text-sm text-muted-foreground">Đăng nhập hệ thống quản trị</p>
         </div>
 

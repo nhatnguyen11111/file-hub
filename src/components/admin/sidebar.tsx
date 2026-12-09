@@ -4,6 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { BrandLogo } from '@/components/ui/brand-logo'
 import {
   LayoutDashboard,
   FileText,
@@ -49,11 +50,8 @@ export default function AdminSidebar({ className }: { className?: string }) {
     <>
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-card px-4 py-3 md:hidden">
-        <Link href="/admin/dashboard" className="flex items-center gap-2">
-          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-bold">
-            FH
-          </div>
-          <span className="font-bold text-lg text-foreground">FILE HUB</span>
+        <Link href="/admin/dashboard" className="flex items-center">
+          <BrandLogo size="sm" />
         </Link>
         <button
           type="button"
@@ -81,11 +79,8 @@ export default function AdminSidebar({ className }: { className?: string }) {
       >
         <div className="flex h-full flex-col">
           <div className="flex items-center justify-between px-4 py-4 border-b border-border">
-            <Link href="/files" className="flex items-center gap-2">
-              <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-bold">
-                FH
-              </div>
-              <span className="font-bold text-lg text-foreground">FILE HUB</span>
+            <Link href="/files" className="flex items-center">
+              <BrandLogo size="sm" />
             </Link>
             <button
               type="button"

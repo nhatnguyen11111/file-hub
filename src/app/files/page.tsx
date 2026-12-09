@@ -1,6 +1,7 @@
 import { getPublicFiles, getCategories } from '@/services/file.service'
 import { FileCard } from '@/components/public/file-card'
 import { ViewModeToggle } from '@/components/ui/view-mode-toggle'
+import { BrandLogo } from '@/components/ui/brand-logo'
 
 export const dynamic = 'force-dynamic'
 
@@ -130,12 +131,9 @@ function Header() {
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur border-b border-border">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-white font-bold">
-              FH
-            </div>
-            <span className="text-xl font-bold text-foreground">FILE HUB</span>
-          </div>
+          <a href="/files" className="flex items-center">
+            <BrandLogo size="md" />
+          </a>
           <nav className="hidden md:flex items-center gap-6">
             <a href="/" className="text-sm font-medium text-foreground hover:text-primary">Trang chủ</a>
             <a href="/files" className="text-sm font-medium text-primary">Tài liệu</a>
