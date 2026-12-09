@@ -1,0 +1,18 @@
+# FILE HUB - Robots.txt
+User-agent: *
+Allow: /
+Allow: /files/
+Allow: /api/public/
+
+# Disallow admin routes
+Disallow: /admin/
+Disallow: /api/admin/
+
+# Disallow auth routes
+Disallow: /auth/
+
+# Disallow private file routes
+Disallow: /api/public/downloads/
+
+# Sitemap
+Sitemap: https://filehub.com/sitemap.xml
