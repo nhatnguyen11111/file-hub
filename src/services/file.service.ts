@@ -36,10 +36,11 @@ export async function getFiles({
   let query = supabaseClient
     .from('files')
     .select(`
-      *,
+      id, title, description, original_filename, storage_key, mime_type, extension, size,
+      category_id, folder_id, current_version_id, visibility, download_enabled, download_count,
+      status, deleted_at, created_at, updated_at,
       categories (id, name, slug, icon, color),
-      folders (id, name, slug),
-      file_versions (*)
+      folders (id, name, slug)
     `, { count: 'exact' })
     .eq('status', status)
 

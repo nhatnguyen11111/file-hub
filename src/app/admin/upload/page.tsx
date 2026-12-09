@@ -23,6 +23,7 @@ interface UploadedFile {
   file: File
   status: 'pending' | 'uploading' | 'success' | 'error'
   progress: number
+  speedMbps?: number
   url?: string
   error?: string
   metadata?: UploadFormValues
@@ -70,12 +71,61 @@ export default function UploadPage() {
     setUploadedFiles((prev) => prev.filter((_, i) => i !== index))
   }
 
+  const uploadDirectWithProgress = (
+    storageKey: string,
+    file: File,
+    accessToken: string,
+    onProgress: (percent: number, speedMbps: number) => void
+  ): Promise<void> => {
+    return new Promise((resolve, reject) => {
+      const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
+      const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+      const encodedPath = storageKey.split('/').map(encodeURIComponent).join('/')
+      const url = `${supabaseUrl}/storage/v1/object/files/${encodedPath}`
+
+      const xhr = new XMLHttpRequest()
+      const startTime = performance.now()
+
+      xhr.open('POST', url, true)
+      xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`)
+      xhr.setRequestHeader('apikey', supabaseAnonKey)
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream')
+      xhr.setRequestHeader('x-upsert', 'false')
+      xhr.setRequestHeader('cache-control', '31536000')
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          const elapsedSec = Math.max((performance.now() - startTime) / 1000, 0.1)
+          const mbps = event.loaded / (1024 * 1024) / elapsedSec
+          const percent = Math.min(95, Math.round((event.loaded / event.total) * 95))
+          onProgress(percent, mbps)
+        }
+      }
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve()
+        } else {
+          try {
+            const err = JSON.parse(xhr.responseText)
+            reject(new Error(err.message || err.error || `Upload lỗi (${xhr.status})`))
+          } catch {
+            reject(new Error(xhr.responseText || `Upload lỗi (${xhr.status})`))
+          }
+        }
+      }
+
+      xhr.onerror = () => reject(new Error('Lỗi kết nối mạng khi upload'))
+      xhr.send(file)
+    })
+  }
+
   const handleUpload = async (index: number) => {
     const fileItem = uploadedFiles[index]
     if (!fileItem) return
 
     setUploadedFiles((prev) =>
-      prev.map((f, i) => (i === index ? { ...f, status: 'uploading', progress: 10, error: undefined } : f))
+      prev.map((f, i) => (i === index ? { ...f, status: 'uploading', progress: 1, speedMbps: 0, error: undefined } : f))
     )
 
     try {
@@ -92,25 +142,20 @@ export default function UploadPage() {
         throw new Error('File quá lớn (tối đa 100MB)')
       }
 
-      // Upload trực tiếp từ trình duyệt lên Supabase Storage để không bị giới hạn 4.5MB của Vercel
-      const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
-      const storageKey = `uploads/${Date.now()}/${safeFileName}`
-
-      const { error: storageError } = await supabase.storage
-        .from('files')
-        .upload(storageKey, file, {
-          contentType: file.type || 'application/octet-stream',
-          cacheControl: '3600',
-          upsert: false,
-        })
-
-      if (storageError) {
-        throw new Error(storageError.message || 'Upload lên Storage thất bại')
+      const { data: { session } } = await supabase.auth.getSession()
+      if (!session?.access_token) {
+        throw new Error('Phiên đăng nhập hết hạn, vui lòng đăng nhập lại')
       }
 
-      setUploadedFiles((prev) =>
-        prev.map((f, i) => (i === index ? { ...f, progress: 75 } : f))
-      )
+      const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const storageKey = `uploads/${Date.now()}_${index}/${safeFileName}`
+
+      // Upload raw binary trực tiếp lên Supabase Storage kèm tiến độ & tốc độ thực tế
+      await uploadDirectWithProgress(storageKey, file, session.access_token, (percent, speedMbps) => {
+        setUploadedFiles((prev) =>
+          prev.map((f, i) => (i === index ? { ...f, progress: percent, speedMbps } : f))
+        )
+      })
 
       const response = await fetch('/api/admin/files/upload', {
         method: 'POST',
@@ -147,6 +192,27 @@ export default function UploadPage() {
         prev.map((f, i) => (i === index ? { ...f, status: 'error', error: err.message } : f))
       )
     }
+  }
+
+  const handleUploadAll = async () => {
+    const pendingIndices = uploadedFiles
+      .map((f, i) => (f.status === 'pending' || f.status === 'error' ? i : -1))
+      .filter((i) => i !== -1)
+
+    if (pendingIndices.length === 0) return
+    setIsUploading(true)
+
+    // Chạy song song tối đa 3 luồng upload cùng lúc để tối ưu băng thông
+    const concurrency = 3
+    let cursor = 0
+    const workers = Array.from({ length: Math.min(concurrency, pendingIndices.length) }, async () => {
+      while (cursor < pendingIndices.length) {
+        const nextIdx = pendingIndices[cursor++]
+        await handleUpload(nextIdx)
+      }
+    })
+    await Promise.all(workers)
+    setIsUploading(false)
   }
 
   const handleRetry = (index: number) => {
@@ -219,7 +285,19 @@ export default function UploadPage() {
         {/* File List */}
         {uploadedFiles.length > 0 && (
           <div className="mt-8 space-y-3">
-            <h2 className="text-lg font-bold text-foreground mb-4">Danh sách file ({uploadedFiles.length})</h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-bold text-foreground">Danh sách file ({uploadedFiles.length})</h2>
+              {uploadedFiles.some((f) => f.status === 'pending' || f.status === 'error') && (
+                <button
+                  type="button"
+                  disabled={isUploading}
+                  onClick={handleUploadAll}
+                  className="px-4 py-2 rounded-lg bg-primary text-white text-sm font-medium hover:bg-blue-600 disabled:opacity-60 transition-colors"
+                >
+                  {isUploading ? 'Đang tải lên...' : 'Tải lên tất cả'}
+                </button>
+              )}
+            </div>
             {uploadedFiles.map((file, index) => (
               <div key={index} className="flex items-center justify-between p-4 rounded-xl border border-border bg-card">
                 <div className="flex items-center gap-4 flex-1">
@@ -239,8 +317,13 @@ export default function UploadPage() {
                     </button>
                   )}
                   {file.status === 'uploading' && (
-                    <div className="w-48 h-2 bg-muted rounded-full overflow-hidden">
-                      <div className="h-full bg-primary transition-all duration-300" style={{ width: `${file.progress}%` }} />
+                    <div className="flex items-center gap-3">
+                      <div className="w-40 sm:w-48 h-2 bg-muted rounded-full overflow-hidden">
+                        <div className="h-full bg-primary transition-all duration-150" style={{ width: `${file.progress}%` }} />
+                      </div>
+                      <span className="text-xs text-muted-foreground whitespace-nowrap tabular-nums">
+                        {file.progress}%{file.speedMbps ? ` • ${file.speedMbps.toFixed(1)} MB/s` : ''}
+                      </span>
                     </div>
                   )}
                   {file.status === 'success' && (

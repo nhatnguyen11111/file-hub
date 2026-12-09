@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { Download, ExternalLink, Copy, Check, FileText, Image, FileArchive } from 'lucide-react'
 import { useState } from 'react'
 
@@ -51,12 +52,12 @@ export function FileCard({ file }: FileCardProps) {
         <div className="flex-1 min-w-0">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <a
+              <Link
                 href={`/files/${file.id}`}
                 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors break-words"
               >
                 {file.title}
-              </a>
+              </Link>
               {subtitle && (
                 <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{subtitle}</p>
               )}
@@ -98,13 +99,13 @@ export function FileCard({ file }: FileCardProps) {
               <Download className="w-4 h-4" />
               Tải xuống
             </a>
-            <a
+            <Link
               href={`/files/${file.id}`}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-primary border border-border hover:bg-secondary rounded-lg transition-colors"
             >
               Xem chi tiết
               <ExternalLink className="w-3.5 h-3.5" />
-            </a>
+            </Link>
           </div>
         </div>
       </div>

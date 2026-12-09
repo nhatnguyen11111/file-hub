@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { getPublicFiles, getCategories } from '@/services/file.service'
 import { FileCard } from '@/components/public/file-card'
 import { BrandLogo } from '@/components/ui/brand-logo'
@@ -59,16 +60,16 @@ export default async function FilesPage({
             <div className="p-5 rounded-xl bg-card border border-border shadow-sm">
               <h3 className="text-base font-bold text-foreground mb-4">Lọc danh mục</h3>
               <div className="space-y-1.5">
-                <a
+                <Link
                   href={search ? `/files?search=${encodeURIComponent(search)}` : '/files'}
                   className={`block w-full text-left px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors ${
                     !category ? 'bg-primary text-white' : 'text-muted-foreground hover:bg-secondary hover:text-foreground'
                   }`}
                 >
                   Tất cả danh mục
-                </a>
+                </Link>
                 {categories.map((cat) => (
-                  <a
+                  <Link
                     key={cat.id}
                     href={
                       search
@@ -82,7 +83,7 @@ export default async function FilesPage({
                     }`}
                   >
                     {cat.name}
-                  </a>
+                  </Link>
                 ))}
               </div>
             </div>
