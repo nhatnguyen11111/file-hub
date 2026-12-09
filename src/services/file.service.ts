@@ -40,7 +40,7 @@ export async function getFiles({
       category_id, folder_id, current_version_id, visibility, download_enabled, download_count,
       status, deleted_at, created_at, updated_at,
       categories (id, name, slug, icon, color),
-      folders (id, name, slug)
+      folders (*)
     `, { count: 'exact' })
     .eq('status', status)
 
@@ -88,7 +88,7 @@ export async function getFileById(id: string): Promise<FileItem | null> {
     .select(`
       *,
       categories (id, name, slug, icon, color),
-      folders (id, name, slug),
+      folders (*),
       file_versions (*)
     `)
     .eq('id', id)
@@ -111,7 +111,7 @@ export async function getFileBySlug(slug: string): Promise<FileItem | null> {
     .select(`
       *,
       categories (id, name, slug, icon, color),
-      folders (id, name, slug),
+      folders (*),
       file_versions (*)
     `)
     .ilike('title', slug.replace(/-/g, ' '))
@@ -410,6 +410,13 @@ function transformFile(data: any): FileItem {
       created_at: v.created_at,
     })) || [],
     category: data.categories,
-    folder: data.folders,
+    folder: data.folders
+      ? {
+          id: data.folders.id,
+          name: data.folders.name,
+          slug: data.folders.slug,
+          has_password: Boolean(data.folders.password_hash),
+        } as any
+      : null,
   }
 }

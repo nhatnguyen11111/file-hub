@@ -1,11 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient, getAdminFromRequest } from '@/lib/supabase'
-import { createActivityLog } from '@/services/file.service'
-
-async function getAdmin(request: NextRequest) {
-  const { admin } = await getAdminFromRequest(request)
-  return admin
-}
+import { getAdminFromRequest } from '@/lib/supabase'
+import { hashFolderPassword } from '@/lib/folder-password'
 
 // GET /api/admin/folders/[id]
 export async function GET(
@@ -13,12 +8,11 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const admin = await getAdmin(request)
+    const { admin, supabase: supabaseClient } = await getAdminFromRequest(request)
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const supabaseClient = createServerClient()
     const { data, error } = await supabaseClient
       .from('folders')
       .select('*')
@@ -32,7 +26,8 @@ export async function GET(
       throw error
     }
 
-    return NextResponse.json(data)
+    const { password_hash, ...safeFolder } = data as any
+    return NextResponse.json({ ...safeFolder, has_password: Boolean(password_hash) })
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
@@ -44,39 +39,52 @@ export async function PUT(
   { params }: { params: { id: string } }
 ) {
   try {
-    const admin = await getAdmin(request)
+    const { admin, supabase: supabaseClient } = await getAdminFromRequest(request)
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const body = await request.json()
-    const supabaseClient = createServerClient()
+    const rawPassword = typeof body.password === 'string' ? body.password.trim() : ''
+
+    const updatePayload: Record<string, any> = {
+      name: body.name,
+      slug: body.slug,
+      description: body.description || null,
+      parent_id: body.parent_id || null,
+      category_id: body.category_id || null,
+      updated_at: new Date().toISOString(),
+    }
+
+    if (body.remove_password === true) {
+      updatePayload.password_hash = null
+    } else if (rawPassword) {
+      updatePayload.password_hash = hashFolderPassword(rawPassword)
+    }
 
     const { data, error } = await supabaseClient
       .from('folders')
-      .update({
-        name: body.name,
-        slug: body.slug,
-        description: body.description || null,
-        parent_id: body.parent_id || null,
-        category_id: body.category_id || null,
-        updated_at: new Date().toISOString(),
-      })
+      .update(updatePayload)
       .eq('id', params.id)
       .select()
       .single()
 
     if (error) throw error
 
-    await createActivityLog({
-      admin_id: admin.id,
-      action: 'update_folder',
-      target_type: 'folder',
-      target_id: params.id,
-      metadata: body,
-    })
+    try {
+      await supabaseClient.from('activity_logs').insert({
+        admin_id: admin.id,
+        action: 'update_folder',
+        target_type: 'folder',
+        target_id: params.id,
+        metadata: { name: body.name, password_updated: Boolean(rawPassword || body.remove_password) },
+      })
+    } catch {
+      // Ignore log error
+    }
 
-    return NextResponse.json(data)
+    const { password_hash, ...safeFolder } = data as any
+    return NextResponse.json({ ...safeFolder, has_password: Boolean(password_hash) })
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
@@ -88,14 +96,11 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const admin = await getAdmin(request)
+    const { admin, supabase: supabaseClient } = await getAdminFromRequest(request)
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const supabaseClient = createServerClient()
-
-    // Kiểm tra có thư mục con nào không
     const { data: subfolders } = await supabaseClient
       .from('folders')
       .select('id')
@@ -109,7 +114,6 @@ export async function DELETE(
       )
     }
 
-    // Kiểm tra có file nào không
     const { data: files } = await supabaseClient
       .from('files')
       .select('id')
@@ -126,12 +130,16 @@ export async function DELETE(
     const { error } = await supabaseClient.from('folders').delete().eq('id', params.id)
     if (error) throw error
 
-    await createActivityLog({
-      admin_id: admin.id,
-      action: 'delete_folder',
-      target_type: 'folder',
-      target_id: params.id,
-    })
+    try {
+      await supabaseClient.from('activity_logs').insert({
+        admin_id: admin.id,
+        action: 'delete_folder',
+        target_type: 'folder',
+        target_id: params.id,
+      })
+    } catch {
+      // Ignore log error
+    }
 
     return NextResponse.json({ message: 'Đã xóa thư mục' })
   } catch (error: any) {

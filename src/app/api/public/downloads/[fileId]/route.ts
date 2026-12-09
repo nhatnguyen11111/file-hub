@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase'
+import { verifyFolderPassword } from '@/lib/folder-password'
 
-// GET /api/public/downloads/[fileId] - Redirect nhanh tới CDN URL để đạt tốc độ tải tối đa
+// GET /api/public/downloads/[fileId] - Kiểm tra mật khẩu thư mục (nếu có) và redirect nhanh tới CDN URL
 export async function GET(
   request: NextRequest,
   { params }: { params: { fileId: string } }
@@ -11,13 +12,15 @@ export async function GET(
     const versionId = searchParams.get('version_id') || undefined
     const isJson = searchParams.get('format') === 'json'
     const isInline = searchParams.get('inline') === '1'
+    const providedPassword =
+      request.headers.get('x-folder-password') || searchParams.get('password') || ''
 
     const supabaseClient = createServerClient()
 
-    // Chỉ lấy đúng các cột cần thiết (tránh join file_versions khi không cần)
+    // Chỉ lấy đúng các cột cần thiết + thông tin folder để kiểm tra mật khẩu
     const selectCols = versionId
-      ? 'id, storage_key, original_filename, current_version_id, download_enabled, file_versions (id, storage_key, filename)'
-      : 'id, storage_key, original_filename, current_version_id, download_enabled'
+      ? 'id, storage_key, original_filename, current_version_id, download_enabled, folders (*), file_versions (id, storage_key, filename)'
+      : 'id, storage_key, original_filename, current_version_id, download_enabled, folders (*)'
 
     const { data: file, error } = await supabaseClient
       .from('files')
@@ -36,6 +39,23 @@ export async function GET(
       return NextResponse.json({ error: 'Tài liệu này không cho phép tải xuống' }, { status: 403 })
     }
 
+    // Kiểm tra mật khẩu thư mục nếu thư mục có cài mật khẩu
+    const folderPasswordHash = fileRecord.folders?.password_hash
+    if (folderPasswordHash) {
+      if (!providedPassword || !verifyFolderPassword(providedPassword, folderPasswordHash)) {
+        return NextResponse.json(
+          {
+            error: providedPassword
+              ? 'Mật khẩu thư mục không đúng'
+              : 'Thư mục này được bảo vệ bằng mật khẩu',
+            requiresPassword: true,
+            folderName: fileRecord.folders?.name || 'Thư mục',
+          },
+          { status: 401 }
+        )
+      }
+    }
+
     let targetVersion = fileRecord.current_version_id
     let storageKey = fileRecord.storage_key
     let fileName = fileRecord.original_filename
@@ -50,14 +70,14 @@ export async function GET(
       fileName = version.filename || fileName
     }
 
-    // Dùng Public CDN URL trực tiếp (Cloudflare Edge, không tốn thêm 1 vòng gọi createSignedUrl)
+    // Dùng Public CDN URL trực tiếp (Cloudflare Edge)
     const { data: publicUrlData } = supabaseClient.storage
       .from('files')
       .getPublicUrl(storageKey, isInline ? undefined : { download: fileName })
 
     const downloadUrl = publicUrlData.publicUrl
 
-    // Chạy song song ghi log + tăng lượt tải (không chặn tuần tự)
+    // Chạy song song ghi log + tăng lượt tải
     await Promise.allSettled([
       supabaseClient.from('download_logs').insert({
         file_id: params.fileId,

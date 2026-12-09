@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { Download, ExternalLink, Copy, Check, FileText, Image, FileArchive } from 'lucide-react'
+import { ExternalLink, Copy, Check, FileText, Image, FileArchive, Lock } from 'lucide-react'
 import { useState } from 'react'
+import { DownloadButton } from '@/components/public/download-button'
 
 interface FileCardProps {
   file: any
@@ -89,16 +90,19 @@ export function FileCard({ file }: FileCardProps) {
             <span className="inline-flex items-center px-2.5 py-1 rounded-md bg-muted text-muted-foreground">
               {file.download_count || 0} lượt tải
             </span>
+            {file.folder?.has_password && (
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-amber-100 text-amber-800 font-medium">
+                <Lock className="w-3 h-3" /> Có mật khẩu
+              </span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            <a
-              href={`/api/public/downloads/${file.id}`}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-primary text-white text-sm font-medium rounded-lg hover:bg-blue-600 transition-colors"
-            >
-              <Download className="w-4 h-4" />
-              Tải xuống
-            </a>
+            <DownloadButton
+              fileId={file.id}
+              folderProtected={Boolean(file.folder?.has_password)}
+              folderName={file.folder?.name}
+            />
             <Link
               href={`/files/${file.id}`}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-primary border border-border hover:bg-secondary rounded-lg transition-colors"

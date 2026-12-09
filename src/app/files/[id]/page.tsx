@@ -1,5 +1,6 @@
 import { getFileById } from '@/services/file.service'
 import { CopyLinkButton } from '@/components/public/copy-link-button'
+import { DownloadButton } from '@/components/public/download-button'
 import { BrandLogo } from '@/components/ui/brand-logo'
 import { FileText, Image, Download, Clock, Copy, Share2, ExternalLink, ChevronLeft } from 'lucide-react'
 
@@ -78,12 +79,12 @@ export default async function FileDetailPage({
 
               {/* Actions */}
               <div className="flex gap-3">
-                <a
-                  href={`/api/public/downloads/${file.id}`}
+                <DownloadButton
+                  fileId={file.id}
+                  folderProtected={Boolean((file.folder as any)?.has_password)}
+                  folderName={file.folder?.name}
                   className="flex-1 flex items-center justify-center gap-2 px-6 py-3 bg-primary text-white font-medium rounded-lg hover:bg-blue-600 transition-colors"
-                >
-                  <Download className="w-4 h-4" /> Tải xuống
-                </a>
+                />
                 <CopyLinkButton fileId={file.id} />
               </div>
             </div>
