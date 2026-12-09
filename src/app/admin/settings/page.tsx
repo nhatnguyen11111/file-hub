@@ -130,7 +130,7 @@ export default function AdminSettingsPage() {
               ]).map((setting) => {
                 const isEditing = editingKey === setting.setting_key
                 return (
-                  <tr key={setting.id} className="border-b border-border hover:bg-muted/50 transition-colors">
+                  <tr key={setting.setting_key} className="border-b border-border hover:bg-muted/50 transition-colors">
                     <td className="px-6 py-4">
                       <p className="text-sm font-medium text-foreground">{setting.setting_key}</p>
                     </td>
@@ -175,27 +175,27 @@ export default function AdminSettingsPage() {
                       )}
                     </td>
                   </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
 
-          {/* Storage Info */}
-          <div className="mt-8 rounded-xl border border-border bg-card p-6 shadow-sm">
-            <h3 className="text-lg font-bold text-foreground mb-4">Thông tin lưu trữ</h3>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Số lượng tài liệu</span>
-                <span className="text-sm text-foreground font-medium">0</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Tổng dung lượng</span>
-                <span className="text-sm text-foreground font-medium">0 Bytes</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-sm text-muted-foreground">Bucket R2</span>
-                <span className="text-sm text-foreground font-medium">files</span>
-              </div>
+        {/* Storage Info */}
+        <div className="mt-8 rounded-xl border border-border bg-card p-6 shadow-sm">
+          <h3 className="text-lg font-bold text-foreground mb-4">Thông tin lưu trữ</h3>
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Số lượng tài liệu</span>
+              <span className="text-sm text-foreground font-medium">0</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Tổng dung lượng</span>
+              <span className="text-sm text-foreground font-medium">0 Bytes</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-sm text-muted-foreground">Bucket R2</span>
+              <span className="text-sm text-foreground font-medium">files</span>
             </div>
           </div>
         </div>

@@ -153,10 +153,10 @@ export default function AdminLogsPage() {
                       </td>
                     </tr>
                   )
-                ))}
+                })}
                 {logs.length === 0 && (
                   <tr>
-                    <td colSpan="5" className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={5} className="px-6 py-12 text-center text-muted-foreground">
                       Chưa có nhật ký hoạt động nào.
                     </td>
                   </tr>

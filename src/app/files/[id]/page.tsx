@@ -1,4 +1,5 @@
 import { getFileById } from '@/services/file.service'
+import { CopyLinkButton } from '@/components/public/copy-link-button'
 import { FileText, Image, Download, Clock, Copy, Share2, ExternalLink, ChevronLeft } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
@@ -33,9 +34,9 @@ export default async function FileDetailPage({
       <Header />
       <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex items-center gap-3 mb-8">
-          <button onClick={() => window.history.back()} className="text-muted-foreground hover:text-primary transition-colors">
+          <a href="/files" className="inline-flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors">
             <ChevronLeft className="w-4 h-4" /> Quay lại
-          </button>
+          </a>
           <h1 className="text-2xl font-bold text-foreground">{file.title}</h1>
         </div>
 
@@ -82,14 +83,7 @@ export default async function FileDetailPage({
                 >
                   <Download className="w-4 h-4" /> Tải xuống
                 </a>
-                <button
-                  onClick={async () => {
-                    await navigator.clipboard.writeText(window.location.origin + '/files/' + file.id)
-                  }}
-                  className="flex items-center gap-2 px-6 py-3 border border-border text-primary font-medium rounded-lg hover:bg-secondary transition-colors"
-                >
-                  <Copy className="w-4 h-4" /> Copy link
-                </button>
+                <CopyLinkButton fileId={file.id} />
               </div>
             </div>
 

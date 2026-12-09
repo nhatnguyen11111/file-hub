@@ -143,7 +143,7 @@ export function reducer(state: State, action: Action): State {
   }
 }
 
-function listeners: Array<(state: State) => void> = []
+const listeners: Array<(state: State) => void> = []
 
 let memoryState: State = { toasts: [] }
 

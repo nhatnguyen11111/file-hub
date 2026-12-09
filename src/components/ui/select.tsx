@@ -44,9 +44,9 @@ const SelectTriggerComponent = React.forwardRef<
     {...props}
   >
     {children}
-    <SelectPrimitive.IconAsChild>
+    <SelectPrimitive.Icon asChild>
       <ChevronDown className="h-4 w-4 fill-current opacity-50" />
-    </SelectPrimitive.IconAsChild>
+    </SelectPrimitive.Icon>
   </SelectTrigger>
 ))
 SelectTriggerComponent.displayName = SelectPrimitive.Trigger.displayName
@@ -103,11 +103,11 @@ export {
   Select,
   SelectGroup,
   SelectValue,
-  SelectTrigger: SelectTriggerComponent,
+  SelectTriggerComponent as SelectTrigger,
   SelectScrollUpButton,
   SelectScrollDownButton,
-  SelectContent: SelectContentComponent,
+  SelectContentComponent as SelectContent,
   SelectLabel,
-  SelectItem: SelectItemComponent,
+  SelectItemComponent as SelectItem,
   SelectSeparator,
 }

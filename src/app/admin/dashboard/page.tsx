@@ -134,7 +134,7 @@ export default function AdminDashboardPage() {
                   ))}
                   {(stats?.recent_files || []).length === 0 && (
                     <tr>
-                      <td colSpan="5" className="py-8 text-center text-muted-foreground">Chưa có tài liệu nào.</td>
+                      <td colSpan={5} className="py-8 text-center text-muted-foreground">Chưa có tài liệu nào.</td>
                     </tr>
                   )}
                 </tbody>

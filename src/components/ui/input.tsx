@@ -1,18 +1,5 @@
 import * as React from "react"
 import { cn } from "@/lib/utils"
-import { Slot } from "@radix-ui/react-slot"
-import {
-  SelectProps,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectGroup,
-  SelectLabel,
-  SelectItem,
-  SelectScrollDownButton,
-  SelectScrollUpButton,
-  SelectSeparator,
-} from "@/components/ui/select"
 
 export interface InputProps
   extends React.InputHTMLAttributes<HTMLInputElement> {}

@@ -241,7 +241,7 @@ export default function AdminCategoriesPage() {
                 ))}
                 {categories.length === 0 && (
                   <tr>
-                    <td colSpan="6" className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={6} className="px-6 py-12 text-center text-muted-foreground">
                       Chưa có danh mục nào.
                     </td>
                   </tr>

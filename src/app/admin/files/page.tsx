@@ -214,7 +214,7 @@ export default function AdminFilesPage() {
                 ))}
                 {files.length === 0 && (
                   <tr>
-                    <td colSpan="7" className="px-6 py-12 text-center text-muted-foreground">
+                    <td colSpan={7} className="px-6 py-12 text-center text-muted-foreground">
                       Không tìm thấy tài liệu nào.
                     </td>
                   </tr>

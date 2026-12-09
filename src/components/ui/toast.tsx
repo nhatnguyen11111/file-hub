@@ -106,8 +106,6 @@ export type {
 }
 
 export {
-  type ToastProps,
-  type ToastActionElement,
   ToastProvider,
   ToastViewport,
   Toast,
