@@ -39,7 +39,7 @@ export default function AdminFoldersPage() {
     try {
       const res = await fetch('/api/admin/folders')
       const data = await res.json()
-      setFolders(data || [])
+      setFolders(Array.isArray(data) ? data : [])
     } catch (err) {
       console.error(err)
     } finally {

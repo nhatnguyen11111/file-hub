@@ -50,7 +50,7 @@ export default function AdminLayout({
   return (
     <div className="min-h-screen bg-background">
       <AdminSidebar />
-      <div className="md:pl-64 pt-14">
+      <div className="md:pl-64">
         {children}
       </div>
     </div>

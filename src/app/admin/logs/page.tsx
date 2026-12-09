@@ -45,7 +45,7 @@ export default function AdminLogsPage() {
       if (actionFilter !== 'all') params.set('action', actionFilter)
       const res = await fetch(`/api/admin/activity-logs?${params}`)
       const data = await res.json()
-      setLogs(data || [])
+      setLogs(Array.isArray(data) ? data : [])
     } catch (err) {
       console.error(err)
     } finally {

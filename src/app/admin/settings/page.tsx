@@ -25,7 +25,7 @@ export default function AdminSettingsPage() {
     try {
       const res = await fetch('/api/admin/system-settings')
       const data = await res.json()
-      setSettings(data || [])
+      setSettings(Array.isArray(data) ? data : [])
     } catch (err) {
       console.error(err)
     } finally {

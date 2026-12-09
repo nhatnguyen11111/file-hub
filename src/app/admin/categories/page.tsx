@@ -43,7 +43,7 @@ export default function AdminCategoriesPage() {
     try {
       const res = await fetch('/api/admin/categories')
       const data = await res.json()
-      setCategories(data || [])
+      setCategories(Array.isArray(data) ? data : [])
     } catch (err) {
       console.error(err)
     } finally {

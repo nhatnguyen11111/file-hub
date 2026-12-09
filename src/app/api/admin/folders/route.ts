@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
 // POST /api/admin/folders
 export async function POST(request: NextRequest) {
   try {
-    const admin = await getAdmin(request)
+    const { admin, supabase } = await getAdminFromRequest(request)
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
@@ -38,21 +38,31 @@ export async function POST(request: NextRequest) {
     const body = await request.json()
     const validated = createFolderSchema.parse(body)
 
-    const folder = await createFolder({
-      name: validated.name,
-      slug: validated.slug,
-      description: validated.description || null,
-      parent_id: validated.parent_id || null,
-      category_id: validated.category_id || null,
-    })
+    const { data: folder, error } = await supabase
+      .from('folders')
+      .insert({
+        name: validated.name,
+        slug: validated.slug,
+        description: validated.description || null,
+        parent_id: validated.parent_id || null,
+        category_id: validated.category_id || null,
+      })
+      .select()
+      .single()
 
-    await createActivityLog({
-      admin_id: admin.id,
-      action: 'create_folder',
-      target_type: 'folder',
-      target_id: folder.id,
-      metadata: { name: folder.name },
-    })
+    if (error) throw error
+
+    try {
+      await supabase.from('activity_logs').insert({
+        admin_id: admin.id,
+        action: 'create_folder',
+        target_type: 'folder',
+        target_id: folder.id,
+        metadata: { name: folder.name },
+      })
+    } catch {
+      // Ignore log error
+    }
 
     return NextResponse.json(folder, { status: 201 })
   } catch (error: any) {
