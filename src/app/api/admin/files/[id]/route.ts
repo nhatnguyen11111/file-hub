@@ -1,11 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerClient, getAdminFromRequest } from '@/lib/supabase'
-import { createActivityLog } from '@/services/file.service'
-
-async function getAdmin(request: NextRequest) {
-  const { admin } = await getAdminFromRequest(request)
-  return admin
-}
+import { getAdminFromRequest } from '@/lib/supabase'
 
 // GET /api/admin/files/[id] - Chi tiết tài liệu (admin)
 export async function GET(
@@ -13,12 +7,11 @@ export async function GET(
   { params }: { params: { id: string } }
 ) {
   try {
-    const admin = await getAdmin(request)
+    const { admin, supabase: supabaseClient } = await getAdminFromRequest(request)
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const supabaseClient = createServerClient()
     const { data, error } = await supabaseClient
       .from('files')
       .select(`
@@ -49,13 +42,12 @@ export async function PATCH(
   { params }: { params: { id: string } }
 ) {
   try {
-    const admin = await getAdmin(request)
+    const { admin, supabase: supabaseClient } = await getAdminFromRequest(request)
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const body = await request.json()
-    const supabaseClient = createServerClient()
 
     const { data, error } = await supabaseClient
       .from('files')
@@ -74,13 +66,17 @@ export async function PATCH(
 
     if (error) throw error
 
-    await createActivityLog({
-      admin_id: admin.id,
-      action: 'update',
-      target_type: 'file',
-      target_id: params.id,
-      metadata: { changes: body },
-    })
+    try {
+      await supabaseClient.from('activity_logs').insert({
+        admin_id: admin.id,
+        action: 'update',
+        target_type: 'file',
+        target_id: params.id,
+        metadata: { changes: body },
+      })
+    } catch {
+      // Ignore activity log failure
+    }
 
     return NextResponse.json(data)
   } catch (error: any) {
@@ -94,14 +90,12 @@ export async function DELETE(
   { params }: { params: { id: string } }
 ) {
   try {
-    const admin = await getAdmin(request)
+    const { admin, supabase: supabaseClient } = await getAdminFromRequest(request)
     if (!admin) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const supabaseClient = createServerClient()
-
-    const { data, error } = await supabaseClient
+    const { error } = await supabaseClient
       .from('files')
       .update({ status: 'deleted', deleted_at: new Date().toISOString() })
       .eq('id', params.id)
@@ -110,13 +104,17 @@ export async function DELETE(
 
     if (error) throw error
 
-    await createActivityLog({
-      admin_id: admin.id,
-      action: 'delete',
-      target_type: 'file',
-      target_id: params.id,
-      metadata: { status: 'soft_delete' },
-    })
+    try {
+      await supabaseClient.from('activity_logs').insert({
+        admin_id: admin.id,
+        action: 'delete',
+        target_type: 'file',
+        target_id: params.id,
+        metadata: { status: 'soft_delete' },
+      })
+    } catch {
+      // Ignore activity log failure
+    }
 
     return NextResponse.json({ message: 'Đã chuyển vào thùng rác' })
   } catch (error: any) {
