@@ -5,6 +5,7 @@ import { Upload, FileText, Plus, Trash2, RefreshCw } from 'lucide-react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import * as z from 'zod'
+import { supabase } from '@/lib/supabase'
 
 const uploadSchema = z.object({
   title: z.string().min(1, 'Tên tài liệu không được để trống').max(200),
@@ -74,27 +75,69 @@ export default function UploadPage() {
     if (!fileItem) return
 
     setUploadedFiles((prev) =>
-      prev.map((f, i) => (i === index ? { ...f, status: 'uploading', progress: 0 } : f))
+      prev.map((f, i) => (i === index ? { ...f, status: 'uploading', progress: 10, error: undefined } : f))
     )
 
-    const formData = new FormData()
-    formData.append('file', fileItem.file)
-    formData.append('title', form.getValues('title') || fileItem.file.name)
-    formData.append('description', form.getValues('description') || '')
-    formData.append('category_id', form.getValues('category_id') || '')
-    formData.append('folder_id', form.getValues('folder_id') || '')
-    formData.append('visibility', form.getValues('visibility'))
-    formData.append('download_enabled', String(form.getValues('download_enabled')))
-
     try {
+      const file = fileItem.file
+      const allowedExts = [
+        'pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'ppt', 'pptx', 'txt',
+        'jpg', 'jpeg', 'png', 'webp', 'svg', 'zip', 'rar', '7z',
+      ]
+      const ext = file.name.split('.').pop()?.toLowerCase() || ''
+      if (!ext || !allowedExts.includes(ext)) {
+        throw new Error('Định dạng file không được hỗ trợ')
+      }
+      if (file.size > 100 * 1024 * 1024) {
+        throw new Error('File quá lớn (tối đa 100MB)')
+      }
+
+      // Upload trực tiếp từ trình duyệt lên Supabase Storage để không bị giới hạn 4.5MB của Vercel
+      const safeFileName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_')
+      const storageKey = `uploads/${Date.now()}/${safeFileName}`
+
+      const { error: storageError } = await supabase.storage
+        .from('files')
+        .upload(storageKey, file, {
+          contentType: file.type || 'application/octet-stream',
+          cacheControl: '3600',
+          upsert: false,
+        })
+
+      if (storageError) {
+        throw new Error(storageError.message || 'Upload lên Storage thất bại')
+      }
+
+      setUploadedFiles((prev) =>
+        prev.map((f, i) => (i === index ? { ...f, progress: 75 } : f))
+      )
+
       const response = await fetch('/api/admin/files/upload', {
         method: 'POST',
-        body: formData,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          storage_key: storageKey,
+          original_filename: file.name,
+          mime_type: file.type || 'application/octet-stream',
+          size: file.size,
+          title: form.getValues('title') || file.name,
+          description: form.getValues('description') || '',
+          category_id: form.getValues('category_id') || null,
+          folder_id: form.getValues('folder_id') || null,
+          visibility: form.getValues('visibility'),
+          download_enabled: form.getValues('download_enabled'),
+        }),
       })
 
-      const data = await response.json()
+      const text = await response.text()
+      let data: any = {}
+      try {
+        data = JSON.parse(text)
+      } catch {
+        throw new Error(text || `Lỗi server (${response.status})`)
+      }
 
-      if (!response.ok) throw new Error(data.error || 'Upload thất bại')
+      if (!response.ok) throw new Error(data.error || 'Lưu thông tin tài liệu thất bại')
 
       setUploadedFiles((prev) =>
         prev.map((f, i) => (i === index ? { ...f, status: 'success', progress: 100, url: data.file?.storage_key } : f))
