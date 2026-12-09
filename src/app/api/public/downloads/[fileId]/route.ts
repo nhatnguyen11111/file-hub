@@ -41,9 +41,11 @@ export async function GET(
 
     // Tạo signed URL từ Supabase Storage (thời hạn 15 phút)
     const storageKey = file.storage_key
+    const isJson = searchParams.get('format') === 'json'
+    const isInline = searchParams.get('inline') === '1'
     const { data: signedUrlData, error: urlError } = await supabaseClient.storage
       .from('files')
-      .createSignedUrl(storageKey, 900)
+      .createSignedUrl(storageKey, 900, isInline ? undefined : { download: file.original_filename })
 
     if (urlError) throw urlError
 
@@ -58,7 +60,11 @@ export async function GET(
     // Cập nhật download count
     await supabaseClient.rpc('increment_download_count', { file_id: params.fileId })
 
-    return NextResponse.json({ downloadUrl: signedUrlData.signedUrl, fileName: file.original_filename })
+    if (isJson) {
+      return NextResponse.json({ downloadUrl: signedUrlData.signedUrl, fileName: file.original_filename })
+    }
+
+    return NextResponse.redirect(signedUrlData.signedUrl)
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 })
   }
